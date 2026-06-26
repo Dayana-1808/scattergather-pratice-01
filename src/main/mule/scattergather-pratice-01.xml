@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:file="http://www.mulesoft.org/schema/mule/file"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/file http://www.mulesoft.org/schema/mule/file/current/mule-file.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="6bf03aa3-c781-4e2b-b623-bb4d8f734343" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="scattergather-pratice-01Flow" doc:id="ededc442-4fd6-48ba-9f6c-d967c346e208" >
+		<http:listener doc:name="Listener" doc:id="89c74e1b-031d-463e-b5e4-3f0bd3bbb620" config-ref="HTTP_Listener_config" path="/scattergather"/>
+		<file:read doc:name="Read" doc:id="61290016-ef25-43c4-8e50-2df3f290b47c" path="C:/Users/Dayana Bindu/OneDrive/Desktop/Mule Connectors/Input/studentdetails.json" />
+		<logger level="INFO" doc:name="Logger" doc:id="13f49406-2231-4463-82e2-004eb713df63" message="#[payload]" />
+		<scatter-gather doc:name="Scatter-Gather" doc:id="5f4035ac-547b-45a3-afd6-bca7d9a63c4b" >
+			<route >
+				<file:write doc:name="Write" doc:id="36bc9334-d156-4c34-b66a-6138cd644155" path="C:/Users/Dayana Bindu/OneDrive/Desktop/Mule Connectors/Output/name.json" />
+				<ee:transform doc:name="Transform Message" doc:id="1273a78c-e9ef-4000-a1ff-b723c511273f">
+					<ee:message>
+						<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<logger level="INFO" doc:name="Logger" doc:id="a77d9d66-0c7b-4591-8d7c-7e6900d7afd3" message="=========END OF WRITE==========="/>
+			</route>
+			<route >
+				<logger level="INFO" doc:name="Logger" doc:id="983ccbe7-ce15-4b1f-bd66-ad90e99304ef" message="#[payload]"/>
+				<file:move doc:name="Move" doc:id="d0412fb3-42ee-4251-a6e7-12e90725985e" sourcePath="C:/Users/Dayana Bindu/OneDrive/Desktop/Mule Connectors/Input/studentdetails.json" targetPath="C:/Users/Dayana Bindu/OneDrive/Desktop/Mule Connectors/Backup"/>
+				<logger level="INFO" doc:name="Logger" doc:id="6ea75932-36f5-4c87-b733-61b8d9eadd91" message="============END OF MOVE============"/>
+			</route>
+		</scatter-gather>
+		<ee:transform doc:name="Transform Message" doc:id="a5e2ad68-2dee-40cf-8fb9-0b7b8da1cdb7" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="01a017f3-e172-42e5-aff6-53e0d2934812" message="#[payload]"/>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="f521e637-0842-4f1d-bd55-e704a6f9d9d3" type="ANY">
+				<ee:transform doc:name="Transform Message" doc:id="b63175f0-cb2b-44d5-964c-0a5ae9fc9bc4" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+"status":"fail",
+"transactionId": correlationId,
+"time": now(),
+"errorMessage": error.description
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+</mule>
